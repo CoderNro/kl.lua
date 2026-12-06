@@ -1,0 +1,465 @@
+--[[ King Legacy Menu | Delta ]]
+if game.PlaceId ~= 4520749081 then
+	warn("[KL] Script dành cho King Legacy (4520749081)")
+end
+
+local Players     = game:GetService("Players")
+local UIS         = game:GetService("UserInputService")
+local RunService  = game:GetService("RunService")
+local StarterGui  = game:GetService("StarterGui")
+local VirtualUser = game:GetService("VirtualUser")
+local TweenService = game:GetService("TweenService")
+local plr = Players.LocalPlayer
+
+local function notify(t)
+	pcall(function()
+		StarterGui:SetCore("SendNotification", {Title = "KL Menu", Text = t, Duration = 3})
+	end)
+end
+
+local function getChar()
+	local c = plr.Character
+	if c and c:FindFirstChildOfClass("Humanoid") and c:FindFirstChild("HumanoidRootPart") then
+		return c, c:FindFirstChildOfClass("Humanoid"), c.HumanoidRootPart
+	end
+end
+
+plr.Idled:Connect(function()
+	VirtualUser:CaptureController()
+	VirtualUser:ClickButton2(Vector2.new())
+end)
+
+local okHui, hui = pcall(gethui)
+local parent = (okHui and hui) or plr:WaitForChild("PlayerGui")
+if parent:FindFirstChild("KLMenu") then parent.KLMenu:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "KLMenu"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = parent
+
+-- ===== kéo thả =====
+local function drag(frame, handle)
+	local dragging, startPos, startInput
+	handle.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			startInput = i.Position
+			startPos = frame.Position
+		end
+	end)
+	UIS.InputChanged:Connect(function(i)
+		if dragging and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
+			local d = i.Position - startInput
+			frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+	UIS.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = false
+		end
+	end)
+end
+
+-- ===== panel =====
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(184, 400)
+main.Position = UDim2.new(0, 10, 0.5, -200)
+main.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
+main.BorderSizePixel = 0
+main.Parent = gui
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
+local st = Instance.new("UIStroke", main)
+st.Color = Color3.fromRGB(70, 80, 100)
+
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 32)
+header.BackgroundColor3 = Color3.fromRGB(30, 34, 44)
+header.BorderSizePixel = 0
+header.Parent = main
+Instance.new("UICorner", header).CornerRadius = UDim.new(0, 10)
+drag(main, header)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -70, 1, 0)
+title.Position = UDim2.fromOffset(10, 0)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBold
+title.TextSize = 13
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.TextColor3 = Color3.fromRGB(120, 200, 255)
+title.Text = "KING LEGACY"
+title.Parent = header
+
+-- nút tắt -> icon
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.fromOffset(26, 26)
+closeBtn.Position = UDim2.new(1, -30, 0, 3)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 70, 70)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.new(1, 1, 1)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 12
+closeBtn.BorderSizePixel = 0
+closeBtn.Parent = header
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+
+local iconBtn = Instance.new("TextButton")
+iconBtn.Size = UDim2.fromOffset(46, 46)
+iconBtn.Position = UDim2.new(0, 10, 0.5, -23)
+iconBtn.BackgroundColor3 = Color3.fromRGB(28, 32, 42)
+iconBtn.Text = "KL"
+iconBtn.TextColor3 = Color3.fromRGB(120, 200, 255)
+iconBtn.Font = Enum.Font.GothamBold
+iconBtn.TextSize = 15
+iconBtn.BorderSizePixel = 0
+iconBtn.Visible = false
+iconBtn.Parent = gui
+Instance.new("UICorner", iconBtn).CornerRadius = UDim.new(1, 0)
+local ist = Instance.new("UIStroke", iconBtn)
+ist.Color = Color3.fromRGB(70, 90, 120)
+drag(iconBtn, iconBtn)
+
+closeBtn.MouseButton1Click:Connect(function() main.Visible = false; iconBtn.Visible = true end)
+iconBtn.MouseButton1Click:Connect(function() main.Visible = true; iconBtn.Visible = false end)
+
+local list = Instance.new("ScrollingFrame")
+list.Size = UDim2.new(1, -12, 1, -40)
+list.Position = UDim2.fromOffset(6, 36)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 3
+list.CanvasSize = UDim2.new(0, 0, 0, 0)
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.Parent = main
+Instance.new("UIListLayout", list).Padding = UDim.new(0, 5)
+
+local function mkBtn(text, color, h)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, 0, 0, h or 30)
+	b.BackgroundColor3 = color or Color3.fromRGB(38, 43, 55)
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamSemibold
+	b.TextSize = 12
+	b.BorderSizePixel = 0
+	b.Text = text
+	b.Parent = list
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+	return b
+end
+
+local function mkLabel(text, color, h)
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, 0, 0, h or 20)
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 11
+	l.TextColor3 = color or Color3.fromRGB(130, 145, 170)
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Text = text
+	l.Parent = list
+	return l
+end
+
+-- ===== FLY =====
+local fly, flySpeed, upHeld, downHeld = false, 60, false, false
+local bv, bg
+
+local function stopFly()
+	fly = false
+	if bv then bv:Destroy() end
+	if bg then bg:Destroy() end
+	bv, bg = nil, nil
+end
+
+local function startFly()
+	local _, hum, hrp = getChar()
+	if not hrp then return notify("Chưa có nhân vật") end
+	fly = true
+	bv = Instance.new("BodyVelocity")
+	bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+	bv.Velocity = Vector3.zero
+	bv.Parent = hrp
+	bg = Instance.new("BodyGyro")
+	bg.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
+	bg.P = 1500
+	bg.Parent = hrp
+	task.spawn(function()
+		while fly and bv and bv.Parent do
+			local cam = workspace.CurrentCamera
+			local _, h = getChar()
+			local move = Vector3.zero
+			if h and h.MoveDirection.Magnitude > 0.05 then
+				local lc = cam.CFrame:VectorToObjectSpace(h.MoveDirection)
+				move = cam.CFrame:VectorToWorldSpace(Vector3.new(lc.X, 0, lc.Z)).Unit * flySpeed
+			end
+			if upHeld then move += Vector3.yAxis * flySpeed end
+			if downHeld then move -= Vector3.yAxis * flySpeed end
+			bv.Velocity = move
+			bg.CFrame = cam.CFrame
+			RunService.Heartbeat:Wait()
+		end
+	end)
+end
+
+mkLabel("DI CHUYỂN")
+local flyBtn = mkBtn("Fly: OFF")
+flyBtn.MouseButton1Click:Connect(function()
+	if fly then stopFly() else startFly() end
+	flyBtn.Text = fly and "Fly: ON" or "Fly: OFF"
+	flyBtn.BackgroundColor3 = fly and Color3.fromRGB(35, 130, 75) or Color3.fromRGB(38, 43, 55)
+end)
+
+local upBtn = mkBtn("Bay Lên", Color3.fromRGB(45, 60, 80), 26)
+upBtn.MouseButton1Down:Connect(function() upHeld = true end)
+upBtn.MouseButton1Up:Connect(function() upHeld = false end)
+local downBtn = mkBtn("Bay Xuống", Color3.fromRGB(45, 60, 80), 26)
+downBtn.MouseButton1Down:Connect(function() downHeld = true end)
+downBtn.MouseButton1Up:Connect(function() downHeld = false end)
+
+-- ===== SPEED =====
+local ws = 16
+local spRow = Instance.new("Frame")
+spRow.Size = UDim2.new(1, 0, 0, 28)
+spRow.BackgroundColor3 = Color3.fromRGB(26, 29, 38)
+spRow.BorderSizePixel = 0
+spRow.Parent = list
+Instance.new("UICorner", spRow).CornerRadius = UDim.new(0, 6)
+local spLabel = Instance.new("TextLabel")
+spLabel.Size = UDim2.new(1, -56, 1, 0)
+spLabel.Position = UDim2.fromOffset(8, 0)
+spLabel.BackgroundTransparency = 1
+spLabel.Font = Enum.Font.Gotham
+spLabel.TextSize = 12
+spLabel.TextXAlignment = Enum.TextXAlignment.Left
+spLabel.TextColor3 = Color3.fromRGB(200, 210, 225)
+spLabel.Text = "Speed: 16"
+spLabel.Parent = spRow
+
+local function setSpeed(v)
+	ws = math.clamp(v, 16, 200)
+	local _, h = getChar()
+	if h then h.WalkSpeed = ws end
+	spLabel.Text = "Speed: " .. ws
+end
+
+local function miniBtn(txt, x, cb)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.fromOffset(22, 22)
+	b.Position = UDim2.fromOffset(x, 3)
+	b.BackgroundColor3 = Color3.fromRGB(55, 65, 85)
+	b.Text = txt
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.BorderSizePixel = 0
+	b.Parent = spRow
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+	b.MouseButton1Click:Connect(cb)
+end
+miniBtn("-", 102, function() setSpeed(ws - 8) end)
+miniBtn("+", 128, function() setSpeed(ws + 8) end)
+miniBtn("R", 154, function() setSpeed(16) end)
+
+-- ===== ESP =====
+local espOn = false
+local espFolder = Instance.new("Folder", gui)
+espFolder.Name = "ESP"
+
+local function makeESP(p)
+	if not espOn or p == plr then return end
+	local c = p.Character
+	if not c or not c:FindFirstChild("HumanoidRootPart") then return end
+	local old = espFolder:FindFirstChild(p.Name)
+	if old then old:Destroy() end
+	local hl = Instance.new("Highlight")
+	hl.Name = p.Name
+	hl.FillColor = Color3.fromRGB(60, 200, 255)
+	hl.FillTransparency = 0.6
+	hl.OutlineColor = Color3.fromRGB(60, 200, 255)
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.Adornee = c
+	hl.Parent = espFolder
+end
+
+local function refreshESP()
+	for _, v in ipairs(espFolder:GetChildren()) do v:Destroy() end
+	if not espOn then return end
+	for _, p in ipairs(Players:GetPlayers()) do makeESP(p) end
+end
+
+local espBtn = mkBtn("ESP Player: OFF")
+espBtn.MouseButton1Click:Connect(function()
+	espOn = not espOn
+	espBtn.Text = espOn and "ESP Player: ON" or "ESP Player: OFF"
+	espBtn.BackgroundColor3 = espOn and Color3.fromRGB(35, 130, 75) or Color3.fromRGB(38, 43, 55)
+	refreshESP()
+end)
+
+-- ===== CHỌN NGƯỜI CHƠI =====
+mkLabel("NGƯỜI CHƠI")
+local selLabel = mkLabel("Chưa chọn ai", Color3.fromRGB(255, 200, 90))
+selLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+local pickFrame = Instance.new("ScrollingFrame")
+pickFrame.Size = UDim2.new(1, 0, 0, 130)
+pickFrame.BackgroundColor3 = Color3.fromRGB(24, 27, 35)
+pickFrame.BorderSizePixel = 0
+pickFrame.ScrollBarThickness = 3
+pickFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+pickFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+pickFrame.Parent = list
+Instance.new("UICorner", pickFrame).CornerRadius = UDim.new(0, 6)
+Instance.new("UIListLayout", pickFrame).Padding = UDim.new(0, 3)
+Instance.new("UIPadding", pickFrame).PaddingTop = UDim.new(0, 4)
+Instance.new("UIPadding", pickFrame).PaddingLeft = UDim.new(0, 4)
+Instance.new("UIPadding", pickFrame).PaddingRight = UDim.new(0, 4)
+
+local selected = nil
+local rows = {}
+
+local function setSelected(name)
+	selected = name
+	selLabel.Text = name and ("Chọn: " .. name) or "Chưa chọn ai"
+	for n, b in pairs(rows) do
+		b.BackgroundColor3 = (n == name) and Color3.fromRGB(45, 110, 70) or Color3.fromRGB(36, 41, 52)
+	end
+end
+
+local function buildPlayerList()
+	for _, v in pairs(rows) do v:Destroy() end
+	rows = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= plr then
+			local b = Instance.new("TextButton")
+			b.Size = UDim2.new(1, 0, 0, 24)
+			b.BackgroundColor3 = (p.Name == selected) and Color3.fromRGB(45, 110, 70) or Color3.fromRGB(36, 41, 52)
+			b.TextColor3 = Color3.new(1, 1, 1)
+			b.Font = Enum.Font.Gotham
+			b.TextSize = 11
+			b.TextXAlignment = Enum.TextXAlignment.Left
+			b.Text = "  " .. p.Name
+			b.BorderSizePixel = 0
+			b.Parent = pickFrame
+			Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+			b.MouseButton1Click:Connect(function() setSelected(p.Name) end)
+			rows[p.Name] = b
+		end
+	end
+	if selected and not rows[selected] then selected = nil; selLabel.Text = "Chưa chọn ai" end
+end
+
+buildPlayerList()
+Players.PlayerAdded:Connect(function(p)
+	task.wait(0.5)
+	buildPlayerList()
+	if espOn then makeESP(p) end
+	p.CharacterAdded:Connect(function() task.wait(1) if espOn then makeESP(p) end end)
+end)
+Players.PlayerRemoving:Connect(function(p)
+	local h = espFolder:FindFirstChild(p.Name)
+	if h then h:Destroy() end
+	task.wait(0.3)
+	buildPlayerList()
+end)
+
+task.spawn(function()
+	while gui.Parent do
+		task.wait(3)
+		buildPlayerList()
+	end
+end)
+
+-- ===== TELE / BRING =====
+local function getTargetChar()
+	if not selected then return end
+	local p = Players:FindFirstChild(selected)
+	if not p then return end
+	local c = p.Character
+	if c and c:FindFirstChild("HumanoidRootPart") then return c, c.HumanoidRootPart end
+end
+
+local function teleTo()
+	local _, myHrp = getChar()
+	if not myHrp then return notify("Chưa có nhân vật") end
+	local _, tHrp = getTargetChar()
+	if not tHrp then return notify("Không tìm thấy người đó") end
+	myHrp.CFrame = tHrp.CFrame * CFrame.new(0, 0, 4)
+	notify("Đã tele tới " .. selected)
+end
+
+mkBtn("TELE ĐẾN NGƯỜI CHỌN", Color3.fromRGB(40, 90, 150), 32).MouseButton1Click:Connect(teleTo)
+
+local bringing = false
+local bringThread
+local bringBtn = mkBtn("BRING: OFF", Color3.fromRGB(90, 60, 140), 32)
+
+local function stopBring()
+	bringing = false
+	bringBtn.Text = "BRING: OFF"
+	bringBtn.BackgroundColor3 = Color3.fromRGB(90, 60, 140)
+end
+
+bringBtn.MouseButton1Click:Connect(function()
+	if bringing then return stopBring() end
+	if not selected then return notify("Chọn người trước đã") end
+	bringing = true
+	bringBtn.Text = "STOP BRING"
+	bringBtn.BackgroundColor3 = Color3.fromRGB(190, 60, 60)
+	bringThread = task.spawn(function()
+		while bringing do
+			local _, myHrp = getChar()
+			local _, tHrp = getTargetChar()
+			if myHrp and tHrp then
+				tHrp.CFrame = myHrp.CFrame * CFrame.new(0, 0, -4)
+				tHrp.AssemblyLinearVelocity = Vector3.zero
+			end
+			RunService.Heartbeat:Wait()
+		end
+	end)
+end)
+
+-- ===== TIỆN ÍCH =====
+local infJump = false
+UIS.JumpRequest:Connect(function()
+	local _, h = getChar()
+	if infJump and h then h:ChangeState(Enum.HumanoidStateType.Jumping) end
+end)
+local ijBtn = mkBtn("Inf Jump: OFF")
+ijBtn.MouseButton1Click:Connect(function()
+	infJump = not infJump
+	ijBtn.Text = infJump and "Inf Jump: ON" or "Inf Jump: OFF"
+	ijBtn.BackgroundColor3 = infJump and Color3.fromRGB(35, 130, 75) or Color3.fromRGB(38, 43, 55)
+end)
+
+local noclip = false
+RunService.Stepped:Connect(function()
+	if not noclip then return end
+	local c = plr.Character
+	if not c then return end
+	for _, p in ipairs(c:GetDescendants()) do
+		if p:IsA("BasePart") then p.CanCollide = false end
+	end
+end)
+local ncBtn = mkBtn("Noclip: OFF")
+ncBtn.MouseButton1Click:Connect(function()
+	noclip = not noclip
+	ncBtn.Text = noclip and "Noclip: ON" or "Noclip: OFF"
+	ncBtn.BackgroundColor3 = noclip and Color3.fromRGB(35, 130, 75) or Color3.fromRGB(38, 43, 55)
+end)
+
+mkBtn("Rejoin", Color3.fromRGB(60, 70, 95)).MouseButton1Click:Connect(function()
+	game:GetService("TeleportService"):Teleport(game.PlaceId, plr)
+end)
+
+plr.CharacterAdded:Connect(function(c)
+	local h = c:WaitForChild("Humanoid", 10)
+	if h then h.WalkSpeed = ws end
+	stopFly()
+	flyBtn.Text = "Fly: OFF"
+	flyBtn.BackgroundColor3 = Color3.fromRGB(38, 43, 55)
+end)
+
+notify("KL Menu đã load")
